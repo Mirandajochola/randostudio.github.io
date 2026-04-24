@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Rando Studio — Páginas web que venden</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --black: #080808;
+      --white: #f0ede8;
+      --gray: #a0998e;
+      --accent: #c8b89a;
+      --line: rgba(240,237,232,0.1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--white);
+      font-family: 'Cormorant Garamond', serif;
+      cursor: none;
+      overflow-x: hidden;
+    }
+
+    /* CUSTOM CURSOR */
+    .cursor {
+      position: fixed;
+      width: 8px; height: 8px;
+      background: var(--white);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transition: transform 0.1s ease;
+      mix-blend-mode: difference;
+    }
+    .cursor-follower {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1px solid rgba(240,237,232,0.4);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transition: transform 0.3s ease, width 0.3s, height 0.3s, opacity 0.3s;
+      mix-blend-mode: difference;
+    }
+    body:hover .cursor-follower { opacity: 1; }
+
+    /* NOISE OVERLAY */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.4;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 50;
+      padding: 28px 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.4s, background 0.4s, backdrop-filter 0.4s;
+    }
+    nav.scrolled {
+      border-color: var(--line);
+      background: rgba(8,8,8,0.85);
+      backdrop-filter: blur(12px);
+    }
+    .nav-logo {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+    }
+    .nav-logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 40px; list-style: none; }
+    .nav-links a {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gray);
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+    .nav-links a:hover { color: var(--white); }
+    .nav-cta {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--black);
+      background: var(--white);
+      padding: 10px 24px;
+      text-decoration: none;
+      transition: background 0.3s, color 0.3s;
+    }
+    .nav-cta:hover { background: var(--accent); }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0 60px 80px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-bg-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: clamp(120px, 22vw, 320px);
+      font-weight: 700;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(240,237,232,0.04);
+      white-space: nowrap;
+      pointer-events: none;
+      letter-spacing: -4px;
+      animation: float 8s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+      50% { transform: translate(-50%, -50%) translateY(-20px); }
+    }
+
+    .hero-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 32px;
+      opacity: 0;
+      animation: fadeUp 1s ease 0.3s forwards;
+    }
+
+    .hero-title {
+      font-size: clamp(52px, 8vw, 120px);
+      font-weight: 300;
+      line-height: 0.95;
+      letter-spacing: -2px;
+      margin-bottom: 48px;
+      opacity: 0;
+      animation: fadeUp 1s ease 0.5s forwards;
+    }
+    .hero-title em {
+      font-style: italic;
+      color: var(--accent);
+    }
+    .hero-title .line2 {
+      display: block;
+      padding-left: clamp(40px, 8vw, 120px);
+    }
+
+    .hero-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      opacity: 0;
+      animation: fadeUp 1s ease 0.8s forwards;
+    }
+    .hero-desc {
+      max-width: 380px;
+      font-size: 18px;
+      font-weight: 300;
+      line-height: 1.7;
+      color: var(--gray);
+    }
+    .hero-cta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .btn-primary {
+      display: inline-block;
+      padding: 18px 48px;
+      background: var(--white);
+      color: var(--black);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      transition: color 0.4s;
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--accent);
+      transform: translateX(-100%);
+      transition: transform 0.4s ease;
+    }
+    .btn-primary:hover::before { transform: translateX(0); }
+    .btn-primary span { position: relative; z-index: 1; }
+
+    .scroll-hint {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--gray);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .scroll-line {
+      width: 40px;
+      height: 1px;
+      background: var(--gray);
+      animation: scrollLine 2s ease-in-out infinite;
+    }
+    @keyframes scrollLine {
+      0%, 100% { width: 40px; opacity: 1; }
+      50% { width: 60px; opacity: 0.5; }
+    }
+
+    /* MARQUEE */
+    .marquee-section {
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 20px 0;
+      overflow: hidden;
+      background: rgba(200,184,154,0.03);
+    }
+    .marquee-track {
+      display: flex;
+      gap: 60px;
+      animation: marquee 20s linear infinite;
+      white-space: nowrap;
+    }
+    .marquee-item {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gray);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+    .marquee-dot { width: 4px; height: 4px; background: var(--accent); border-radius: 50%; }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* SERVICES */
+    .services {
+      padding: 140px 60px;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 80px;
+      padding-bottom: 40px;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+    .section-title {
+      font-size: clamp(36px, 5vw, 64px);
+      font-weight: 300;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+    .section-title em { font-style: italic; color: var(--accent); }
+    .section-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--gray);
+      letter-spacing: 2px;
+    }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+    }
+    .service-card {
+      padding: 48px 40px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      position: relative;
+      overflow: hidden;
+      transition: background 0.4s;
+    }
+    .service-card:nth-child(3n) { border-right: none; }
+    .service-card:hover { background: rgba(200,184,154,0.04); }
+    .service-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 0; height: 1px;
+      background: var(--accent);
+      transition: width 0.5s ease;
+    }
+    .service-card:hover::after { width: 100%; }
+
+    .service-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 2px;
+      margin-bottom: 28px;
+    }
+    .service-name {
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      letter-spacing: -0.5px;
+    }
+    .service-desc {
+      font-size: 16px;
+      font-weight: 300;
+      color: var(--gray);
+      line-height: 1.7;
+      margin-bottom: 28px;
+    }
+    .service-price {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+
+    /* PROCESS */
+    .process {
+      padding: 140px 60px;
+      background: rgba(200,184,154,0.02);
+      border-top: 1px solid var(--line);
+    }
+    .process-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      margin-top: 80px;
+    }
+    .process-step {
+      padding: 0 40px 0 0;
+      border-right: 1px solid var(--line);
+      position: relative;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .process-step.visible { opacity: 1; transform: translateY(0); }
+    .process-step:last-child { border-right: none; padding-right: 0; padding-left: 40px; }
+    .process-step:nth-child(2), .process-step:nth-child(3) { padding: 0 40px; }
+
+    .step-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 64px;
+      font-weight: 300;
+      color: rgba(200,184,154,0.12);
+      line-height: 1;
+      margin-bottom: 24px;
+    }
+    .step-title {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .step-desc {
+      font-size: 15px;
+      font-weight: 300;
+      color: var(--gray);
+      line-height: 1.7;
+    }
+
+    /* PRICING */
+    .pricing {
+      padding: 140px 60px;
+      border-top: 1px solid var(--line);
+    }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--line);
+      margin-top: 80px;
+      border: 1px solid var(--line);
+    }
+    .pricing-card {
+      background: var(--black);
+      padding: 56px 48px;
+      position: relative;
+      transition: background 0.4s;
+    }
+    .pricing-card.featured {
+      background: rgba(200,184,154,0.06);
+    }
+    .pricing-card:hover { background: rgba(200,184,154,0.05); }
+    .pricing-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--black);
+      background: var(--accent);
+      padding: 4px 12px;
+      display: inline-block;
+      margin-bottom: 32px;
+    }
+    .pricing-name {
+      font-size: 13px;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gray);
+      margin-bottom: 16px;
+    }
+    .pricing-price {
+      font-size: clamp(40px, 4vw, 64px);
+      font-weight: 300;
+      letter-spacing: -2px;
+      margin-bottom: 8px;
+    }
+    .pricing-period {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--gray);
+      letter-spacing: 2px;
+      margin-bottom: 40px;
+    }
+    .pricing-features {
+      list-style: none;
+      margin-bottom: 48px;
+    }
+    .pricing-features li {
+      font-size: 15px;
+      font-weight: 300;
+      color: var(--gray);
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .pricing-features li::before {
+      content: '→';
+      color: var(--accent);
+      font-size: 12px;
+    }
+    .btn-outline {
+      display: inline-block;
+      width: 100%;
+      padding: 16px;
+      text-align: center;
+      border: 1px solid var(--line);
+      color: var(--white);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: border-color 0.3s, background 0.3s;
+    }
+    .btn-outline:hover { border-color: var(--accent); background: rgba(200,184,154,0.08); }
+    .btn-filled {
+      display: inline-block;
+      width: 100%;
+      padding: 16px;
+      text-align: center;
+      background: var(--white);
+      color: var(--black);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: background 0.3s;
+    }
+    .btn-filled:hover { background: var(--accent); }
+
+    /* CTA SECTION */
+    .cta-section {
+      padding: 160px 60px;
+      border-top: 1px solid var(--line);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .cta-bg {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(200,184,154,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .cta-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 32px;
+    }
+    .cta-title {
+      font-size: clamp(48px, 7vw, 96px);
+      font-weight: 300;
+      letter-spacing: -2px;
+      line-height: 1;
+      margin-bottom: 48px;
+    }
+    .cta-title em { font-style: italic; color: var(--accent); }
+    .cta-sub {
+      font-size: 18px;
+      font-weight: 300;
+      color: var(--gray);
+      margin-bottom: 56px;
+    }
+    .cta-contact {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: var(--gray);
+      margin-top: 40px;
+    }
+    .cta-contact a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(200,184,154,0.3);
+      padding-bottom: 2px;
+      transition: border-color 0.3s;
+    }
+    .cta-contact a:hover { border-color: var(--accent); }
+
+    /* FOOTER */
+    footer {
+      padding: 40px 60px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-logo {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 4px;
+    }
+    .footer-logo span { color: var(--accent); }
+    .footer-copy {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--gray);
+      letter-spacing: 1px;
+    }
+    .footer-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+    .footer-links a {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--gray);
+      text-decoration: none;
+      text-transform: uppercase;
+      transition: color 0.3s;
+    }
+    .footer-links a:hover { color: var(--white); }
+
+    /* ANIMATIONS */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--black); }
+    ::-webkit-scrollbar-thumb { background: var(--accent); }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      nav { padding: 24px 24px; }
+      .nav-links, .nav-cta { display: none; }
+      .hero { padding: 0 24px 60px; }
+      .hero-bottom { flex-direction: column; align-items: flex-start; gap: 32px; }
+      .services, .process, .pricing, .cta-section { padding: 80px 24px; }
+      .services-grid, .process-steps, .pricing-grid { grid-template-columns: 1fr; }
+      .service-card { border-right: none; }
+      .process-step { border-right: none; padding: 0 0 40px 0 !important; border-bottom: 1px solid var(--line); }
+      footer { flex-direction: column; gap: 24px; text-align: center; padding: 40px 24px; }
+      .footer-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-follower" id="follower"></div>
+
+  <!-- NAV -->
+  <nav id="nav">
+    <div class="nav-logo">RANDO<span>.</span>STUDIO</div>
+    <ul class="nav-links">
+      <li><a href="#servicios">Servicios</a></li>
+      <li><a href="#proceso">Proceso</a></li>
+      <li><a href="#precios">Precios</a></li>
+    </ul>
+    <a href="#contacto" class="nav-cta">Cotizar gratis</a>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="inicio">
+    <div class="hero-bg-text">RANDO</div>
+    <div class="hero-tag">Agencia digital · Guatemala · Est. 2026</div>
+    <h1 class="hero-title">
+      Páginas web
+      <em class="line2">que venden.</em>
+    </h1>
+    <div class="hero-bottom">
+      <p class="hero-desc">
+        Diseñamos y desarrollamos páginas web profesionales para negocios guatemaltecos que quieren crecer en línea. Entrega en 2 semanas.
+      </p>
+      <div class="hero-cta">
+        <a href="#contacto" class="btn-primary"><span>Cotización gratis →</span></a>
+        <div class="scroll-hint">
+          <div class="scroll-line"></div>
+          Scroll para ver más
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="marquee-section">
+    <div class="marquee-track">
+      <div class="marquee-item"><span>Diseño Web</span><div class="marquee-dot"></div></div>
+      <div class="marquee-item"><span>Desarrollo</span><div class="marquee-dot"></div></div>
+      <div class="marquee-item"><span>E-Commerce</span><div class="marquee-dot"></div></div>
+      <div class="marquee-item"><span>SEO</span><div class="marquee-dot"></div></div>
+      <div class="marquee-item"><span>Guatemala</span><div class="marquee-dot"></div></div>
+      <div class="marquee-item"><span>Entrega en 2 semanas</span><div class="marquee-dot"></div></div>
+      <div class="marquee-item"><span>Diseño Web</span><div class="marquee-dot"></div></div>
+      <div class="marquee-item"><span>Desarrollo</span><div class="marquee-dot"></div></div>
+      <div class="marquee-item"><span>E-Commerce</span><div class="marquee-dot"></div></div>
+      <div class="marquee-item"><span>SEO</span><div class="marquee-dot"></div></div>
+      <div class="marquee-item"><span>Guatemala</span><div class="marquee-dot"></div></div>
+      <div class="marquee-item"><span>Entrega en 2 semanas</span><div class="marquee-dot"></div></div>
+    </div>
+  </div>
+
+  <!-- SERVICES -->
+  <section class="services" id="servicios">
+    <div class="section-header reveal">
+      <div>
+        <div class="section-label">Lo que hacemos</div>
+        <h2 class="section-title">Nuestros <em>servicios</em></h2>
+      </div>
+      <div class="section-count">03 servicios</div>
+    </div>
+    <div class="services-grid">
+      <div class="service-card reveal">
+        <div class="service-num">01</div>
+        <div class="service-name">Página Web</div>
+        <p class="service-desc">Diseño profesional adaptado a tu negocio. Responsive, rápida y optimizada para convertir visitas en clientes.</p>
+        <div class="service-price">Desde Q800</div>
+      </div>
+      <div class="service-card reveal">
+        <div class="service-num">02</div>
+        <div class="service-name">Tienda Online</div>
+        <p class="service-desc">Vende tus productos en línea con catálogo, carrito de compras e integración con WhatsApp.</p>
+        <div class="service-price">Desde Q2,000</div>
+      </div>
+      <div class="service-card reveal">
+        <div class="service-num">03</div>
+        <div class="service-name">Mantenimiento</div>
+        <p class="service-desc">Tu página siempre actualizada y funcionando. Cambios, actualizaciones y soporte mensual incluido.</p>
+        <div class="service-price">Q300 / mes</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROCESS -->
+  <section class="process" id="proceso">
+    <div class="section-header reveal">
+      <div>
+        <div class="section-label">Cómo trabajamos</div>
+        <h2 class="section-title">El <em>proceso</em></h2>
+      </div>
+      <div class="section-count">04 pasos</div>
+    </div>
+    <div class="process-steps">
+      <div class="process-step">
+        <div class="step-num">01</div>
+        <div class="step-title">Consulta</div>
+        <p class="step-desc">Platicamos sobre tu negocio, tus objetivos y qué necesita tu página web. Sin costo.</p>
+      </div>
+      <div class="process-step">
+        <div class="step-num">02</div>
+        <div class="step-title">Diseño</div>
+        <p class="step-desc">Creamos el diseño visual de tu página para que apruebes antes de construir.</p>
+      </div>
+      <div class="process-step">
+        <div class="step-num">03</div>
+        <div class="step-title">Desarrollo</div>
+        <p class="step-desc">Construimos tu página web completa, optimizada y lista para aparecer en Google.</p>
+      </div>
+      <div class="process-step">
+        <div class="step-num">04</div>
+        <div class="step-title">Entrega</div>
+        <p class="step-desc">Tu página en línea en 2 semanas con soporte y capacitación incluida.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="pricing" id="precios">
+    <div class="section-header reveal">
+      <div>
+        <div class="section-label">Inversión</div>
+        <h2 class="section-title">Nuestros <em>precios</em></h2>
+      </div>
+      <div class="section-count">03 paquetes</div>
+    </div>
+    <div class="pricing-grid reveal">
+      <div class="pricing-card">
+        <div class="pricing-name">Básico</div>
+        <div class="pricing-price">Q800</div>
+        <div class="pricing-period">pago único</div>
+        <ul class="pricing-features">
+          <li>Diseño profesional</li>
+          <li>Hasta 15 productos</li>
+          <li>Botón de WhatsApp</li>
+          <li>Adaptada a celular</li>
+          <li>Entrega en 2 semanas</li>
+        </ul>
+        <a href="#contacto" class="btn-outline">Empezar →</a>
+      </div>
+      <div class="pricing-card featured">
+        <div class="pricing-badge">Más popular</div>
+        <div class="pricing-name">Estándar</div>
+        <div class="pricing-price">Q1,500</div>
+        <div class="pricing-period">pago único</div>
+        <ul class="pricing-features">
+          <li>Todo lo del básico</li>
+          <li>Catálogo ilimitado</li>
+          <li>Formulario de contacto</li>
+          <li>Dominio y hosting incluido</li>
+          <li>Posicionamiento en Google</li>
+        </ul>
+        <a href="#contacto" class="btn-filled">Empezar →</a>
+      </div>
+      <div class="pricing-card">
+        <div class="pricing-name">Premium</div>
+        <div class="pricing-price">Q2,500</div>
+        <div class="pricing-period">pago único</div>
+        <ul class="pricing-features">
+          <li>Todo lo del estándar</li>
+          <li>Tienda con carrito</li>
+          <li>Pagos en línea</li>
+          <li>SEO avanzado</li>
+          <li>Soporte 3 meses</li>
+        </ul>
+        <a href="#contacto" class="btn-outline">Empezar →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section" id="contacto">
+    <div class="cta-bg"></div>
+    <div class="cta-label reveal">¿Listo para crecer?</div>
+    <h2 class="cta-title reveal">Hablemos de<br><em>tu negocio.</em></h2>
+    <p class="cta-sub reveal">Primera consulta gratis, sin compromiso.</p>
+    <a href="https://wa.me/50239156410?text=Hola%2C%20me%20interesa%20una%20p%C3%A1gina%20web" class="btn-primary reveal" style="display:inline-block; width:auto;"><span>Escribir por WhatsApp →</span></a>
+    
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">RANDO<span>.</span>STUDIO</div>
+    <div class="footer-copy">© 2026 Rando Studio · Guatemala</div>
+    <ul class="footer-links">
+      <li><a href="#servicios">Servicios</a></li>
+      <li><a href="#precios">Precios</a></li>
+      <li><a href="#contacto">Contacto</a></li>
+    </ul>
+  </footer>
+
+  <script>
+    // CURSOR
+    const cursor = document.getElementById('cursor');
+    const follower = document.getElementById('follower');
+    let mx = 0, my = 0, fx = 0, fy = 0;
+
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      cursor.style.left = mx - 4 + 'px';
+      cursor.style.top = my - 4 + 'px';
+    });
+
+    function animateFollower() {
+      fx += (mx - fx - 18) * 0.12;
+      fy += (my - fy - 18) * 0.12;
+      follower.style.left = fx + 'px';
+      follower.style.top = fy + 'px';
+      requestAnimationFrame(animateFollower);
+    }
+    animateFollower();
+
+    document.querySelectorAll('a, button').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursor.style.transform = 'scale(2.5)';
+        follower.style.width = '60px';
+        follower.style.height = '60px';
+      });
+      el.addEventListener('mouseleave', () => {
+        cursor.style.transform = 'scale(1)';
+        follower.style.width = '36px';
+        follower.style.height = '36px';
+      });
+    });
+
+    // NAV SCROLL
+    const nav = document.getElementById('nav');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 60);
+    });
+
+    // SCROLL REVEAL
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => {
+            entry.target.classList.add('visible');
+          }, entry.target.dataset.delay || 0);
+        }
+      });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.reveal, .process-step').forEach((el, i) => {
+      el.dataset.delay = (i % 4) * 120;
+      observer.observe(el);
+    });
+
+    // HERO PARALLAX
+    window.addEventListener('scroll', () => {
+      const bgText = document.querySelector('.hero-bg-text');
+      if (bgText) {
+        bgText.style.transform = `translate(-50%, calc(-50% + ${window.scrollY * 0.3}px))`;
+      }
+    });
+  </script>
+</body>
+</html>
